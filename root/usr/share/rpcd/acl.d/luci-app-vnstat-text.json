@@ -1,0 +1,15 @@
+{
+    "luci-app-vnstat-text": {
+        "description": "Grant access to vnStat CLI for text view",
+        "read": {
+            "cgi-io": [
+                "exec"
+            ],
+            "file": {
+                "/usr/bin/vnstat": [
+                    "exec"
+                ]
+            }
+        }
+    }
+}

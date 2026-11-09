@@ -1,0 +1,18 @@
+{
+    "admin/status/vnstat-text": {
+        "title": "vnStat (Texto)",
+        "order": 80,
+        "action": {
+            "type": "view",
+            "path": "vnstat-text/overview"
+        },
+        "depends": {
+            "acl": [
+                "luci-app-vnstat-text"
+            ],
+            "uci": {
+                "vnstat": true
+            }
+        }
+    }
+}
