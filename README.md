@@ -3,6 +3,7 @@
 Modern and lightweight network traffic dashboard for OpenWrt / LuCI using **vnStat**.
 
 ## Features
+![alt text](docs/screenshot.png)
 
 - Clean dark UI
 - Cards for Current Hour / Today / This Month / Total
