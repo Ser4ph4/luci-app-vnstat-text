@@ -1,29 +1,17 @@
 # luci-app-vnstat-text
 
-Dashboard moderna e leve de tráfego de rede usando **vnStat** para OpenWrt / LuCI.
+Modern and lightweight network traffic dashboard for OpenWrt / LuCI using **vnStat**.
 
-![Screenshot](docs/screenshot.png)  <!-- opcional -->
+## Features
 
-## Características
-
-- Visual dark moderno (estilo Dracula)
-- Cards de Esta hora / Hoje / Este mês / Total
-- Distribuição RX/TX com gráfico
-- Últimos 7 dias
-- Ranking dos dias de maior tráfego
+- Clean dark UI
+- Cards for Current Hour / Today / This Month / Total
+- RX/TX distribution chart
+- Last 7 days history
+- Top traffic days ranking
 - Auto-refresh
-- Muito leve (ideal para roteadores como Flint 2, MT798x, etc)
+- Very low resource usage (perfect for devices like GL.iNet Flint 2, MT798x, etc.)
 
-## Dependências
+## Dependencies
 
-- `vnstat`
-- `luci-base`
-
-## Instalação
-
-### Via feed (recomendado)
-
-Adicione no `feeds.conf.default` do seu buildroot:
-
-```bash
-src-git vnstattext https://github.com/Ser4ph4/luci-app-vnstat-text.git
+- 
