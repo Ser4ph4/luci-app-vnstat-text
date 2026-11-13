@@ -590,7 +590,7 @@ return view.extend({
 
         root.appendChild(E('div', { 'class': 'vn-footer' }, [
             E('span', {}, [
-                _('Banco de dados vnStat: '),
+                _('Banco do vnStat: '),
                 result.db ? E('strong', {}, fmtSize(result.db.size)) : E('strong', {}, _('indisponível'))
             ]),
             E('span', {}, result.db ? result.db.path : _('sem permissão de leitura no arquivo (ver ACL)'))
