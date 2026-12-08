@@ -7,8 +7,6 @@ fallbacks para funcionar em outros temas.
 
 ![Painel](docs/screenshot.png)
 
-> Ajuste o caminho da imagem acima para o print que está em `docs/`.
-
 ## Recursos
 
 - Cartões de **Esta hora**, **Hoje**, **Este mês** e **Total acumulado**, com download e upload separados.
