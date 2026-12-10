@@ -109,7 +109,8 @@ var CSS = [
 
     /* ---------- responsivo ---------- */
     '@media (max-width:640px){.vn-header{align-items:flex-start}.vn-header-actions{width:100%}.vn-header-actions .vn-tabs{flex:1}.vn-grid{grid-template-columns:1fr}.vn-tabs li{flex:1}.vn-tabs a{text-align:center;padding:8px 10px}}',
-    '@media (max-width:380px){.vn-insights{grid-template-columns:1fr}}'
+    '@media (max-width:380px){.vn-insights{grid-template-columns:1fr}}',
+    '@media (prefers-reduced-motion:reduce){.vn-wrap *{transition:none!important;animation:none!important}}'
 ].join('');
 
 function num(v) {
