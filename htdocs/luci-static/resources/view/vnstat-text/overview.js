@@ -2,66 +2,76 @@
 'require view';
 'require fs';
 'require ui';
-'require poll';
 
-/*
- * vnStat overview - visual integrado ao Argon (claro/escuro/automático).
- * Usa as variáveis CSS do próprio tema (--primary, --surface-panel,
- * --border-color, --text-strong, --muted-text, --success, --info...),
- * com fallbacks para funcionar também em outros temas.
- */
+/* ============================================================
+- vnStat overview - visual integrado ao Argon (claro/escuro)
+- leve, sem polling em background e com acessibilidade.
+- ============================================================ */
 
 var CSS = [
-    '.vn-wrap{--vn-rx:var(--success,#18b981);--vn-tx:var(--info,#2693e6);--vn-panel:var(--surface-panel,var(--background-color,#fff));--vn-inset:var(--progress-bg,rgba(127,127,127,.12));--vn-border:var(--border-color,rgba(127,127,127,.2));--vn-text:var(--text-strong,inherit);--vn-muted:var(--muted-text,#778397);--vn-accent:var(--link-color,var(--primary,#5e72e4));width:100%;max-width:1480px;margin:0 auto;padding:4px 0 18px;color:var(--vn-text)}',
+    '.vn-wrap{--vn-rx:var(--success,#18b981);--vn-tx:var(--info,#2693e6);--vn-panel:var(--surface-panel,var(--background-color,#fff));--vn-inset:var(--progress-bg,rgba(127,127,127,.12));--vn-border:var(--border-color,rgba(127,127,127,.2));--vn-text:var(--text-strong,inherit);--vn-muted:var(--muted-text,#778397);--vn-accent:var(--link-color,var(--primary,#5e72e4));--vn-accent-soft:color-mix(in srgb,var(--vn-accent) 12%,transparent);width:100%;max-width:1480px;margin:0 auto;padding:4px 0 18px;color:var(--vn-text)}',
     '.vn-wrap *{box-sizing:border-box}',
-    '.vn-panel{background:var(--vn-panel);border:1px solid var(--vn-border);border-radius:16px;padding:clamp(16px,2vw,22px);min-width:0;box-shadow:0 8px 24px rgba(20,32,55,.055)}',
-    '.vn-header{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 18px;padding:clamp(20px,3vw,30px);background:linear-gradient(115deg,var(--vn-panel) 0%,var(--vn-panel) 62%,rgba(94,114,228,.09) 100%);background:linear-gradient(115deg,var(--vn-panel) 0%,var(--vn-panel) 62%,color-mix(in srgb,var(--vn-accent) 9%,transparent) 100%)}',
-    '.vn-header:after{content:"";position:absolute;z-index:-1;width:220px;height:220px;right:6%;top:-145px;border-radius:50%;background:radial-gradient(circle,rgba(94,114,228,.15),transparent 70%);background:radial-gradient(circle,color-mix(in srgb,var(--vn-accent) 15%,transparent),transparent 70%);pointer-events:none}',
+    '.vn-panel{background:var(--vn-panel);border:1px solid var(--vn-border);border-radius:16px;padding:clamp(16px,2vw,22px);min-width:0;box-shadow:0 4px 14px rgba(20,32,55,.05)}',
+
+    /* ---------- header ---------- */
+    '.vn-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 18px;padding:clamp(20px,3vw,30px);background:linear-gradient(115deg,var(--vn-panel) 0%,var(--vn-panel) 60%,var(--vn-accent-soft) 100%)}',
     '.vn-hero-copy{min-width:220px}',
-    '.vn-eyebrow{margin-bottom:7px;color:var(--vn-accent);font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}',
-    '.vn-header h2{margin:0 0 5px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:clamp(1.35rem,2.4vw,1.85rem);font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--vn-text)}',
+    '.vn-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--vn-accent);font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}',
+    '.vn-eyebrow:before{content:"";width:22px;height:2px;border-radius:2px;background:var(--vn-accent)}',
+    '.vn-header h2{margin:0 0 5px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:clamp(1.4rem,2.5vw,1.9rem);font-weight:800;letter-spacing:-.04em;line-height:1.12;color:var(--vn-text)}',
     '.vn-sub{font-size:.8rem;color:var(--vn-muted)}',
-    '.vn-stale{color:var(--warning,#fb6340);font-weight:700;margin-left:8px}',
     '.vn-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
-    '.vn-refresh{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 15px!important;border-radius:11px!important;font-weight:700!important;box-shadow:0 4px 12px rgba(94,114,228,.18);box-shadow:0 4px 12px color-mix(in srgb,var(--vn-accent) 18%,transparent);transition:transform .18s ease,box-shadow .18s ease}',
-    '.vn-refresh:hover{transform:translateY(-1px);box-shadow:0 7px 16px rgba(94,114,228,.24);box-shadow:0 7px 16px color-mix(in srgb,var(--vn-accent) 24%,transparent)}',
-    '.vn-refresh[disabled]{opacity:.65;cursor:progress;transform:none}',
+
+    /* ---------- botão refresh ---------- */
+    '.vn-refresh{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 15px!important;border-radius:11px!important;font-weight:700!important;transition:opacity .15s ease}',
+    '.vn-refresh:hover{opacity:.9}',
+    '.vn-refresh[disabled]{opacity:.6;cursor:progress}',
     '.vn-refresh-icon{font-size:1.1rem;line-height:1}',
-    '.vn-loading .vn-refresh-icon{animation:vn-spin 1s linear infinite}',
+    '.vn-loading .vn-refresh-icon{animation:vn-spin .8s linear infinite}',
     '@keyframes vn-spin{to{transform:rotate(360deg)}}',
+
+    /* ---------- tabs pílula ---------- */
     '.vn-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0!important;padding:4px!important;list-style:none;background:var(--vn-inset);border:1px solid var(--vn-border);border-radius:13px;width:max-content;max-width:100%}',
     '.vn-tabs li{margin:0!important;padding:0!important;list-style:none}',
-    '.vn-tabs a{display:block;padding:7px 14px;line-height:1.25;border-radius:9px;text-decoration:none;font-weight:700;font-size:.83rem;background:transparent;color:var(--vn-muted);transition:background .16s ease,color .16s ease,box-shadow .16s ease}',
-    '.vn-tabs li.active a{background:var(--vn-panel);color:var(--vn-accent);box-shadow:0 2px 8px rgba(20,32,55,.09)}',
+    '.vn-tabs a{display:block;padding:7px 14px;line-height:1.25;border-radius:9px;text-decoration:none;font-weight:700;font-size:.83rem;background:transparent;color:var(--vn-muted);transition:background .15s ease,color .15s ease}',
+    '.vn-tabs li.active a{background:var(--vn-panel);color:var(--vn-accent);box-shadow:0 1px 4px rgba(20,32,55,.1)}',
     '.vn-tabs a:hover{color:var(--vn-text)}',
     '.vn-tabs a:focus-visible,.vn-refresh:focus-visible{outline:3px solid var(--vn-accent);outline-offset:3px}',
+
+    /* ---------- cards de estatística ---------- */
     '.vn-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:13px;margin:0 0 15px}',
-    '.vn-stat{position:relative;overflow:hidden;padding:18px 19px 17px;box-shadow:inset 0 3px 0 var(--vn-c,var(--vn-accent)),0 8px 24px rgba(20,32,55,.055);transition:transform .18s ease,box-shadow .18s ease}',
-    '.vn-stat:after{content:"";position:absolute;right:-30px;top:-42px;width:110px;height:110px;border-radius:50%;background:var(--vn-c,var(--vn-accent));opacity:.055;pointer-events:none}',
-    '.vn-stat > *{position:relative;z-index:1}',
+    '.vn-stat{padding:18px 19px 17px;border-top:3px solid var(--vn-c,var(--vn-accent))}',
     '.vn-stat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}',
     '.vn-label{font-size:.68rem;font-weight:800;letter-spacing:.085em;text-transform:uppercase;color:var(--vn-muted)}',
-    '.vn-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--vn-inset);font-size:1.05rem;color:var(--vn-c,var(--vn-accent))}',
+    '.vn-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--vn-inset);font-size:1.05rem;color:var(--vn-c,var(--vn-accent))}',
     '.vn-big{font-size:clamp(1.35rem,2vw,1.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.1;color:var(--vn-text);font-variant-numeric:tabular-nums}',
     '.vn-split{display:flex;justify-content:space-between;gap:8px;margin-top:11px;font-size:.78rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}',
     '.vn-c-rx{color:var(--vn-rx)}.vn-c-tx{color:var(--vn-tx)}',
-    '.vn-bar{display:flex;height:7px;overflow:hidden;border-radius:99px;background:var(--vn-inset);margin-top:12px}',
-    '.vn-bar.thin{height:4px;margin-top:9px}',
+    '.vn-bar{display:flex;height:8px;overflow:hidden;border-radius:99px;background:var(--vn-inset);margin-top:12px;gap:2px}',
+    '.vn-bar.thin{height:5px;margin-top:9px}',
     '.vn-bar .vn-rx{background:var(--vn-rx)}.vn-bar .vn-tx{background:var(--vn-tx)}',
-    '.vn-bar span{display:block;height:100%;transition:width .3s ease}',
+    '.vn-bar span{display:block;height:100%;border-radius:99px}',
+
+    /* ---------- grid / painéis ---------- */
     '.vn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}',
     '.vn-title{margin:0 0 4px!important;padding:0!important;font-size:1rem;font-weight:750;letter-spacing:-.015em;color:var(--vn-text)}',
     '.vn-head{margin-bottom:16px}',
     '.vn-muted{color:var(--vn-muted);margin:0;font-size:.85rem}',
-    '.vn-donut{width:min(178px,65%);aspect-ratio:1;margin:8px auto 18px;border-radius:50%;display:grid;place-items:center;filter:drop-shadow(0 5px 10px rgba(20,32,55,.12))}',
-    '.vn-donut-in{width:72%;height:72%;border-radius:50%;background:var(--vn-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}',
-    '.vn-donut-in strong{font-size:1.1rem;line-height:1.15;color:var(--vn-text);font-variant-numeric:tabular-nums}',
+
+    /* ---------- donut ---------- */
+    '.vn-donut{width:min(184px,65%);aspect-ratio:1;margin:10px auto 18px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 12px rgba(20,32,55,.1)}',
+    '.vn-donut-in{width:70%;height:70%;border-radius:50%;background:var(--vn-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 0 0 1px var(--vn-border)}',
+    '.vn-donut-in strong{font-size:1.15rem;line-height:1.15;color:var(--vn-text);font-variant-numeric:tabular-nums}',
     '.vn-donut-in span{font-size:.67rem;color:var(--vn-muted);margin-top:4px}',
     '.vn-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
     '.vn-box{padding:12px;border-radius:12px;background:var(--vn-inset);border:1px solid var(--vn-border);min-width:0}',
     '.vn-box .vn-label{display:block}',
     '.vn-box strong{display:block;margin-top:4px;font-size:.95rem;color:var(--vn-text);font-variant-numeric:tabular-nums}',
     '.vn-box span.vn-sub{display:block}',
+    '.vn-peak{display:flex;flex-wrap:wrap;gap:0 12px}',
+    '.vn-peak span{white-space:nowrap}',
+
+    /* ---------- listas ---------- */
     '.vn-list{display:flex;flex-direction:column;gap:12px}',
     '.vn-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;font-size:.8rem;font-variant-numeric:tabular-nums}',
     '.vn-row-head strong{color:var(--vn-text)}',
@@ -77,14 +87,18 @@ var CSS = [
     '.vn-total .vn-big{font-size:1.5rem;margin-top:4px}',
     '.vn-total .vn-split{margin-top:0;gap:14px}',
     '.vn-insights{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}',
-    '.vn-insights .vn-box strong{font-size:.92rem}',
+
+    /* ---------- gráfico de horas ---------- */
     '.vn-chart{margin-top:18px;padding-top:15px;border-top:1px solid var(--vn-border)}',
     '.vn-bars{display:flex;align-items:flex-end;gap:3px;height:76px;margin-top:11px}',
     '.vn-col{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}',
-    '.vn-colbar{width:100%;display:flex;flex-direction:column;min-height:2px;border-radius:4px 4px 1px 1px;overflow:hidden;background:var(--vn-inset)}',
+    '.vn-colbar{width:100%;display:flex;flex-direction:column;min-height:2px;border-radius:4px 4px 1px 1px;overflow:hidden;background:var(--vn-inset);cursor:default}',
     '.vn-colbar span{display:block;min-height:0}',
     '.vn-colbar .vn-rx{background:var(--vn-rx)}.vn-colbar .vn-tx{background:var(--vn-tx)}',
+    '.vn-col:hover .vn-colbar{opacity:.85}',
     '.vn-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:.68rem;color:var(--vn-muted)}',
+
+    /* ---------- footer ---------- */
     '.vn-footer{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:16px;padding:12px 4px 0;border-top:1px solid var(--vn-border);font-size:.75rem;color:var(--vn-muted)}',
     '.vn-footer strong{color:var(--vn-text)}',
     '.vn-footer > span:last-child{overflow-wrap:anywhere}',
@@ -92,10 +106,10 @@ var CSS = [
     '.vn-foot-item{display:inline-flex;align-items:center;gap:7px}',
     '.vn-ico{display:inline-flex;color:var(--vn-accent)}.vn-ico svg{display:block}',
     '.vn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+
+    /* ---------- responsivo ---------- */
     '@media (max-width:640px){.vn-header{align-items:flex-start}.vn-header-actions{width:100%}.vn-header-actions .vn-tabs{flex:1}.vn-grid{grid-template-columns:1fr}.vn-tabs li{flex:1}.vn-tabs a{text-align:center;padding:8px 10px}}',
-    '@media (max-width:380px){.vn-insights{grid-template-columns:1fr}}',
-    '@media (hover:hover){.vn-stat:hover{transform:translateY(-2px);box-shadow:inset 0 3px 0 var(--vn-c,var(--vn-accent)),0 12px 28px rgba(20,32,55,.09)}}',
-    '@media (prefers-reduced-motion:reduce){.vn-wrap *, .vn-wrap *:before, .vn-wrap *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}'
+    '@media (max-width:380px){.vn-insights{grid-template-columns:1fr}}'
 ].join('');
 
 function num(v) {
@@ -161,10 +175,6 @@ function fmtSince(iface) {
 
 function pad2(n) {
     return ('0' + n).slice(-2);
-}
-
-function fmtClock(date) {
-    return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
 }
 
 /* Hora da última gravação no banco (campo "updated" do --json): os números do painel valem até esse momento. */
@@ -247,11 +257,11 @@ function title(text, subtitle) {
     ]);
 }
 
-function statCard(label, t, accent, icon) {
+function statCard(label, t, accent, iconGlyph) {
     return E('section', { 'class': 'vn-panel vn-stat', 'style': '--vn-c:' + accent }, [
         E('div', { 'class': 'vn-stat-head' }, [
             E('span', { 'class': 'vn-label' }, label),
-            E('span', { 'class': 'vn-icon' }, icon)
+            E('span', { 'class': 'vn-icon' }, iconGlyph)
         ]),
         E('div', { 'class': 'vn-big' }, fmtSize(t.rx + t.tx)),
         E('div', { 'class': 'vn-split' }, [
@@ -409,8 +419,15 @@ function renderInsights(tr, created) {
     var topT = traffic(top);
 
     var span = five.length * 5 < 60 ? (five.length * 5) + ' min' : Math.round(five.length * 5 / 60) + 'h';
+
+    /* cada velocidade é um bloco: se não couber, desce inteira para a linha de baixo */
+    var peakValue = five.length ? E('span', { 'class': 'vn-peak' }, [
+        E('span', { 'class': 'vn-c-rx' }, '↓ ' + fmtRate(peakRx)),
+        E('span', { 'class': 'vn-c-tx' }, '↑ ' + fmtRate(peakTx))
+    ]) : '—';
+
     var peakBox = insightBox(_('Pico (') + span + ')',
-        five.length ? '↓ ' + fmtRate(peakRx) + ' · ↑ ' + fmtRate(peakTx) : '—',
+        peakValue,
         top ? _('Maior dia: ') + fmtSize(topT.rx + topT.tx) + ' (' + fmtDate(top.date) + ')' : '',
         _('Maior velocidade média em 5 minutos nas últimas ') + span);
 
@@ -559,8 +576,6 @@ function renderInterface(iface, visible) {
 
 return view.extend({
     activeTab: 0,
-    failSince: null,
-
     dbPath: null,
 
     /* o DatabaseDir não muda entre atualizações: consulta o vnstat só uma vez */
@@ -610,62 +625,36 @@ return view.extend({
     },
 
     render: function (result) {
-        var self = this;
         var root = E('div', { 'class': 'cbi-map vn-wrap' });
+        var body = E('div', {});
 
-        this.draw(root, result);
+        root.appendChild(E('style', {}, CSS));
+        root.appendChild(body);
 
-        poll.add(function () {
-            return self.fetchData().then(function (r) {
-                if (r.error) {
-                    self.markStale(root);
-                } else {
-                    self.failSince = null;
-                    self.draw(root, r);
-                }
-            });
-        }, 60);
+        this.draw(body, result);
 
         return root;
     },
 
-    refresh: function (root) {
+    refresh: function (body) {
         var self = this;
 
         return this.fetchData().then(function (r) {
-            if (r.error) {
-                self.markStale(root);
+            if (r.error)
                 ui.addNotification(null, E('p', {}, _('Erro ao executar vnStat: ') + r.error));
-            } else {
-                self.failSince = null;
-                self.draw(root, r);
-            }
+            else
+                self.draw(body, r);
         });
     },
 
-    /* a consulta falhou: mantém os dados antigos na tela, mas avisa desde quando não há resposta */
-    markStale: function (root) {
-        if (!this.failSince)
-            this.failSince = new Date();
-
-        var el = root.querySelector ? root.querySelector('.vn-stale') : null;
-
-        if (el) {
-            el.textContent = _('⚠ sem resposta desde ') + fmtClock(this.failSince);
-            el.style.display = '';
-        }
-    },
-
-    draw: function (root, result) {
+    draw: function (body, result) {
         var self = this;
 
-        while (root.firstChild)
-            root.removeChild(root.firstChild);
-
-        root.appendChild(E('style', {}, CSS));
+        while (body.firstChild)
+            body.removeChild(body.firstChild);
 
         if (result.error || !result.data || typeof result.data !== 'object') {
-            root.appendChild(E('div', { 'class': 'alert-message error' },
+            body.appendChild(E('div', { 'class': 'alert-message error' },
                 _('Não foi possível obter os dados do vnStat. Verifique se o pacote está instalado e se o serviço está ativo.') +
                 (result.error ? ' (' + result.error + ')' : '')));
             return;
@@ -683,14 +672,13 @@ return view.extend({
         var tabs = E('ul', { 'class': 'vn-tabs', 'role': 'tablist' });
         var dataEl = E('span', {}, dataText(interfaces[this.activeTab] || interfaces[0]));
 
-        root.appendChild(E('div', { 'class': 'vn-panel vn-header' }, [
+        body.appendChild(E('div', { 'class': 'vn-panel vn-header' }, [
             E('div', { 'class': 'vn-hero-copy' }, [
                 E('div', { 'class': 'vn-eyebrow' }, _('Monitoramento de rede')),
                 E('h2', {}, _('Tráfego de rede')),
                 E('div', { 'class': 'vn-sub' }, [
                     _('vnStat · atualizado às ') + updated,
-                    dataEl,
-                    E('span', { 'class': 'vn-stale', 'style': 'display:none' })
+                    dataEl
                 ])
             ]),
             E('div', { 'class': 'vn-header-actions' }, [
@@ -707,7 +695,7 @@ return view.extend({
 
                         btn.disabled = true;
                         btn.classList.add('vn-loading');
-                        self.refresh(root).then(done, done);
+                        self.refresh(body).then(done, done);
                     }
                 }, [
                     E('span', { 'class': 'vn-refresh-icon', 'aria-hidden': 'true' }, '↻'),
@@ -717,7 +705,7 @@ return view.extend({
         ]));
 
         if (!interfaces.length) {
-            root.appendChild(E('div', { 'class': 'alert-message warning' },
+            body.appendChild(E('div', { 'class': 'alert-message warning' },
                 _('Nenhuma interface elegível encontrada.')));
             return;
         }
@@ -734,7 +722,7 @@ return view.extend({
                 gTx += t.tx;
             });
 
-            root.appendChild(E('div', { 'class': 'vn-panel', 'style': 'margin-bottom:12px' }, [
+            body.appendChild(E('div', { 'class': 'vn-panel', 'style': 'margin-bottom:12px' }, [
                 E('div', { 'class': 'vn-total' }, [
                     E('div', {}, [
                         E('div', { 'class': 'vn-label' }, _('Total de todas as interfaces')),
@@ -781,9 +769,9 @@ return view.extend({
             panels.appendChild(panel);
         });
 
-        root.appendChild(panels);
+        body.appendChild(panels);
 
-        root.appendChild(E('div', { 'class': 'vn-footer' }, [
+        body.appendChild(E('div', { 'class': 'vn-footer' }, [
             E('div', { 'class': 'vn-foot-group' }, [
                 E('span', { 'class': 'vn-foot-item', 'title': _('Tamanho do banco do vnStat') }, [
                     icon('db'),
