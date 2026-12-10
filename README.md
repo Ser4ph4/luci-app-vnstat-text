@@ -17,8 +17,6 @@ fallbacks para funcionar em outros temas.
 - Abas por interface, no cabeçalho, ao lado do botão Atualizar.
 - Rodapé com tamanho do banco, caminho do arquivo e **data de início do monitoramento**.
 - Cabeçalho com a hora da consulta e a hora até a qual os dados do banco valem (**dados até**).
-- Atualização automática a cada 60 s; se a consulta falhar, os dados antigos ficam na tela com o aviso
-  **sem resposta desde HH:MM**.
 - Só leitura: o painel executa `vnstat --json` e lê o tamanho do banco, nunca grava nada na flash.
 
 ## Requisitos
