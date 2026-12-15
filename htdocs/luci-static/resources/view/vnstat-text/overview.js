@@ -4,17 +4,20 @@
 'require ui';
 
 /* ============================================================
-- vnStat overview - visual integrado ao Argon (claro/escuro)
-- leve, sem polling em background e com acessibilidade.
-- ============================================================ */
+   vnStat overview — painel Argon (claro/escuro)
+   Versão para UMA interface monitorada.
+   - "agora" vem do campo "updated" do vnStat (relógio do roteador)
+   - cards Hora/Hoje/Mês só mostram dados do período corrente
+   - sem abas, sem total multi-interface, sem bloco de pico
+   ============================================================ */
 
 var CSS = [
-    '.vn-wrap{--vn-rx:var(--success,#18b981);--vn-tx:var(--info,#2693e6);--vn-panel:var(--surface-panel,var(--background-color,#fff));--vn-inset:var(--progress-bg,rgba(127,127,127,.12));--vn-border:var(--border-color,rgba(127,127,127,.2));--vn-text:var(--text-strong,inherit);--vn-muted:var(--muted-text,#778397);--vn-accent:var(--link-color,var(--primary,#5e72e4));--vn-accent-soft:color-mix(in srgb,var(--vn-accent) 12%,transparent);width:100%;max-width:1480px;margin:0 auto;padding:4px 0 18px;color:var(--vn-text)}',
+    '.vn-wrap{--vn-rx:var(--success,#18b981);--vn-tx:var(--info,#2693e6);--vn-panel:var(--surface-panel,var(--background-color,#fff));--vn-inset:var(--progress-bg,rgba(127,127,127,.12));--vn-border:var(--border-color,rgba(127,127,127,.2));--vn-text:var(--text-strong,inherit);--vn-muted:var(--muted-text,#778397);--vn-accent:var(--link-color,var(--primary,#5e72e4));--vn-accent-soft:color-mix(in srgb,var(--vn-accent) 10%,transparent);width:100%;margin:0 auto;padding:4px 0 18px;color:var(--vn-text)}',
     '.vn-wrap *{box-sizing:border-box}',
-    '.vn-panel{background:var(--vn-panel);border:1px solid var(--vn-border);border-radius:16px;padding:clamp(16px,2vw,22px);min-width:0;box-shadow:0 4px 14px rgba(20,32,55,.05)}',
+    '.vn-panel{background:var(--vn-panel);border:1px solid var(--vn-border);border-radius:14px;padding:clamp(16px,2vw,22px);min-width:0;box-shadow:0 2px 8px rgba(20,32,55,.06)}',
 
     /* ---------- header ---------- */
-    '.vn-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 18px;padding:clamp(20px,3vw,30px);background:linear-gradient(115deg,var(--vn-panel) 0%,var(--vn-panel) 60%,var(--vn-accent-soft) 100%)}',
+    '.vn-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 16px;padding:clamp(20px,3vw,30px);background:linear-gradient(115deg,var(--vn-panel) 55%,var(--vn-accent-soft));border-radius:16px}',
     '.vn-hero-copy{min-width:220px}',
     '.vn-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--vn-accent);font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}',
     '.vn-eyebrow:before{content:"";width:22px;height:2px;border-radius:2px;background:var(--vn-accent)}',
@@ -29,14 +32,7 @@ var CSS = [
     '.vn-refresh-icon{font-size:1.1rem;line-height:1}',
     '.vn-loading .vn-refresh-icon{animation:vn-spin .8s linear infinite}',
     '@keyframes vn-spin{to{transform:rotate(360deg)}}',
-
-    /* ---------- tabs pílula ---------- */
-    '.vn-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0!important;padding:4px!important;list-style:none;background:var(--vn-inset);border:1px solid var(--vn-border);border-radius:13px;width:max-content;max-width:100%}',
-    '.vn-tabs li{margin:0!important;padding:0!important;list-style:none}',
-    '.vn-tabs a{display:block;padding:7px 14px;line-height:1.25;border-radius:9px;text-decoration:none;font-weight:700;font-size:.83rem;background:transparent;color:var(--vn-muted);transition:background .15s ease,color .15s ease}',
-    '.vn-tabs li.active a{background:var(--vn-panel);color:var(--vn-accent);box-shadow:0 1px 4px rgba(20,32,55,.1)}',
-    '.vn-tabs a:hover{color:var(--vn-text)}',
-    '.vn-tabs a:focus-visible,.vn-refresh:focus-visible{outline:3px solid var(--vn-accent);outline-offset:3px}',
+    '.vn-refresh:focus-visible{outline:3px solid var(--vn-accent);outline-offset:3px}',
 
     /* ---------- cards de estatística ---------- */
     '.vn-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:13px;margin:0 0 15px}',
@@ -49,17 +45,16 @@ var CSS = [
     '.vn-c-rx{color:var(--vn-rx)}.vn-c-tx{color:var(--vn-tx)}',
     '.vn-bar{display:flex;height:8px;overflow:hidden;border-radius:99px;background:var(--vn-inset);margin-top:12px;gap:2px}',
     '.vn-bar.thin{height:5px;margin-top:9px}',
-    '.vn-bar .vn-rx{background:var(--vn-rx)}.vn-bar .vn-tx{background:var(--vn-tx)}',
     '.vn-bar span{display:block;height:100%;border-radius:99px}',
+    '.vn-bar .vn-rx{background:var(--vn-rx)}.vn-bar .vn-tx{background:var(--vn-tx)}',
 
     /* ---------- grid / painéis ---------- */
     '.vn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}',
     '.vn-title{margin:0 0 4px!important;padding:0!important;font-size:1rem;font-weight:750;letter-spacing:-.015em;color:var(--vn-text)}',
     '.vn-head{margin-bottom:16px}',
-    '.vn-muted{color:var(--vn-muted);margin:0;font-size:.85rem}',
 
     /* ---------- donut ---------- */
-    '.vn-donut{width:min(184px,65%);aspect-ratio:1;margin:10px auto 18px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 12px rgba(20,32,55,.1)}',
+    '.vn-donut{width:min(184px,65%);aspect-ratio:1;margin:10px auto 18px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 10px rgba(20,32,55,.12),inset 0 0 0 1px var(--vn-border)}',
     '.vn-donut-in{width:70%;height:70%;border-radius:50%;background:var(--vn-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 0 0 1px var(--vn-border)}',
     '.vn-donut-in strong{font-size:1.15rem;line-height:1.15;color:var(--vn-text);font-variant-numeric:tabular-nums}',
     '.vn-donut-in span{font-size:.67rem;color:var(--vn-muted);margin-top:4px}',
@@ -68,8 +63,6 @@ var CSS = [
     '.vn-box .vn-label{display:block}',
     '.vn-box strong{display:block;margin-top:4px;font-size:.95rem;color:var(--vn-text);font-variant-numeric:tabular-nums}',
     '.vn-box span.vn-sub{display:block}',
-    '.vn-peak{display:flex;flex-wrap:wrap;gap:0 12px}',
-    '.vn-peak span{white-space:nowrap}',
 
     /* ---------- listas ---------- */
     '.vn-list{display:flex;flex-direction:column;gap:12px}',
@@ -83,39 +76,44 @@ var CSS = [
     '.vn-rank-main .d{font-size:.82rem;font-weight:700;color:var(--vn-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.vn-rank-main .t{font-size:.68rem;color:var(--vn-muted);margin-top:2px;white-space:nowrap}',
     '.vn-rank-total{font-size:.85rem;font-weight:750;white-space:nowrap;flex-shrink:0;color:var(--vn-text);font-variant-numeric:tabular-nums}',
-    '.vn-total{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}',
-    '.vn-total .vn-big{font-size:1.5rem;margin-top:4px}',
-    '.vn-total .vn-split{margin-top:0;gap:14px}',
     '.vn-insights{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}',
+    '.vn-insights .vn-box:last-child:nth-child(odd){grid-column:1/-1}',
 
     /* ---------- gráfico de horas ---------- */
     '.vn-chart{margin-top:18px;padding-top:15px;border-top:1px solid var(--vn-border)}',
     '.vn-bars{display:flex;align-items:flex-end;gap:3px;height:76px;margin-top:11px}',
     '.vn-col{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}',
-    '.vn-colbar{width:100%;display:flex;flex-direction:column;min-height:2px;border-radius:4px 4px 1px 1px;overflow:hidden;background:var(--vn-inset);cursor:default}',
+    '.vn-colbar{width:100%;display:flex;flex-direction:column;min-height:2px;border-radius:4px 4px 2px 2px;overflow:hidden;background:var(--vn-inset)}',
     '.vn-colbar span{display:block;min-height:0}',
     '.vn-colbar .vn-rx{background:var(--vn-rx)}.vn-colbar .vn-tx{background:var(--vn-tx)}',
-    '.vn-col:hover .vn-colbar{opacity:.85}',
     '.vn-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:.68rem;color:var(--vn-muted)}',
+    '.vn-legend{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;color:var(--vn-muted)}',
+    '.vn-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}',
 
     /* ---------- footer ---------- */
-    '.vn-footer{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:16px;padding:12px 4px 0;border-top:1px solid var(--vn-border);font-size:.75rem;color:var(--vn-muted)}',
+    '.vn-footer{display:flex;justify-content:space-between;align-items:center;gap:0px 10px;flex-wrap:wrap;margin-top:10px;padding:12px 4px 0;border-top:1px solid var(--vn-border);font-size:.65rem;color:var(--vn-muted)}',
     '.vn-footer strong{color:var(--vn-text)}',
-    '.vn-footer > span:last-child{overflow-wrap:anywhere}',
-    '.vn-foot-group{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}',
+    '.vn-path{overflow-wrap:anywhere;background:var(--vn-inset);border:1px solid var(--vn-border);border-radius:6px;padding:1px 6px;font-size:.72rem}',
+    '.vn-foot-group{display:flex;align-items:center;gap:0px 12px;flex-wrap:wrap}',
     '.vn-foot-item{display:inline-flex;align-items:center;gap:7px}',
     '.vn-ico{display:inline-flex;color:var(--vn-accent)}.vn-ico svg{display:block}',
     '.vn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
 
     /* ---------- responsivo ---------- */
-    '@media (max-width:640px){.vn-header{align-items:flex-start}.vn-header-actions{width:100%}.vn-header-actions .vn-tabs{flex:1}.vn-grid{grid-template-columns:1fr}.vn-tabs li{flex:1}.vn-tabs a{text-align:center;padding:8px 10px}}',
+    '@media (max-width:640px){.vn-header{align-items:flex-start}.vn-header-actions{width:100%}.vn-refresh{flex:1}.vn-grid{grid-template-columns:1fr}}',
     '@media (max-width:380px){.vn-insights{grid-template-columns:1fr}}',
     '@media (prefers-reduced-motion:reduce){.vn-wrap *{transition:none!important;animation:none!important}}'
 ].join('');
 
+/* ---------- utilidades ---------- */
+
 function num(v) {
     var n = Number(v);
     return isFinite(n) && n >= 0 ? n : 0;
+}
+
+function pad2(n) {
+    return ('0' + n).slice(-2);
 }
 
 function fmtSize(bytes) {
@@ -123,9 +121,22 @@ function fmtSize(bytes) {
     if (!bytes) return '0 B';
 
     var units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
-    var i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-    var val = bytes / Math.pow(1024, i);
-    return val.toFixed(i === 0 ? 0 : (val < 10 ? 2 : 1)) + ' ' + units[i];
+    var i = 0, val = bytes;
+
+    while (val >= 1024 && i < units.length - 1) {
+        val /= 1024;
+        i++;
+    }
+
+    var s = val.toFixed(i === 0 ? 0 : (val < 10 ? 2 : 1));
+
+    /* ex.: 1023.97 KiB arredonda para "1024.0": promove para a próxima unidade */
+    if (parseFloat(s) >= 1024 && i < units.length - 1) {
+        s = (val / 1024).toFixed(2);
+        i++;
+    }
+
+    return s + ' ' + units[i];
 }
 
 function fmtDate(date) {
@@ -138,10 +149,90 @@ function fmtDate(date) {
     if (!day || !month || !year)
         return _('Data indisponível');
 
-    return ('0' + day).slice(-2) + '/' + ('0' + month).slice(-2) + '/' + year;
+    return pad2(day) + '/' + pad2(month) + '/' + year;
 }
 
-/* Data em que o vnStat passou a monitorar a interface (campo "created" do --json). */
+function fmtMonth(date) {
+    if (!date) return '';
+    return pad2(parseInt(date.month, 10)) + '/' + date.year;
+}
+
+function fmtHour(entry) {
+    return entry && entry.time ? pad2(parseInt(entry.time.hour, 10) || 0) + 'h' : '';
+}
+
+function sameDay(a, b) {
+    return !!a && !!b &&
+        parseInt(a.day, 10) === parseInt(b.day, 10) &&
+        parseInt(a.month, 10) === parseInt(b.month, 10) &&
+        parseInt(a.year, 10) === parseInt(b.year, 10);
+}
+
+function sameMonth(a, b) {
+    return !!a && !!b &&
+        parseInt(a.month, 10) === parseInt(b.month, 10) &&
+        parseInt(a.year, 10) === parseInt(b.year, 10);
+}
+
+function traffic(entry) {
+    entry = entry || {};
+    return { rx: num(entry.rx), tx: num(entry.tx) };
+}
+
+function last(arr) {
+    return Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null;
+}
+
+function pct(v, total) {
+    return total ? (v / total * 100) : 0;
+}
+
+/* "Agora" segundo o relógio do roteador (campo "updated" do vnStat).
+   Se não existir, cai para o relógio do navegador. */
+function routerNow(iface) {
+    var u = iface && iface.updated;
+    var d = u && u.date;
+    var t = u && u.time;
+    var y = d ? parseInt(d.year, 10) : 0;
+    var m = d ? parseInt(d.month, 10) : 0;
+    var day = d ? parseInt(d.day, 10) : 0;
+
+    if (y && m && day)
+        return new Date(y, m - 1, day,
+            t ? (parseInt(t.hour, 10) || 0) : 0,
+            t ? (parseInt(t.minute, 10) || 0) : 0);
+
+    return new Date();
+}
+
+/* Devolve o último registro só se ele pertencer ao período corrente
+   (hora, dia ou mês do "updated"); senão {}, para não exibir dados antigos. */
+function current(arr, iface, unit) {
+    var e = last(arr);
+    var u = iface && iface.updated;
+
+    if (!e)
+        return {};
+
+    if (!u || !u.date)
+        return e;
+
+    var ok;
+
+    if (unit === 'month')
+        ok = sameMonth(e.date, u.date);
+    else {
+        ok = sameDay(e.date, u.date);
+
+        if (ok && unit === 'hour')
+            ok = !!(e.time && u.time &&
+                parseInt(e.time.hour, 10) === parseInt(u.time.hour, 10));
+    }
+
+    return ok ? e : {};
+}
+
+/* Data em que o vnStat passou a monitorar a interface (campo "created"). */
 function createdInfo(iface) {
     var d = iface && iface.created && iface.created.date;
     var day = d ? parseInt(d.day, 10) : 0;
@@ -152,7 +243,7 @@ function createdInfo(iface) {
         return null;
 
     var start = new Date(year, month - 1, day);
-    var today = new Date();
+    var today = routerNow(iface);
     today.setHours(0, 0, 0, 0);
 
     return {
@@ -169,16 +260,12 @@ function fmtSince(iface) {
         return _('indisponível');
 
     var ago = c.days === 0 ? _('hoje') :
-        (c.days === 1 ? _('há 1 dia') : _('há ') + c.days + ' ' + _('dias'));
+        (c.days === 1 ? _('há 1 dia') : _('há %d dias').format(c.days));
 
     return fmtDate(c.date) + ' (' + ago + ')';
 }
 
-function pad2(n) {
-    return ('0' + n).slice(-2);
-}
-
-/* Hora da última gravação no banco (campo "updated" do --json): os números do painel valem até esse momento. */
+/* Hora da última gravação no banco (campo "updated"). */
 function dataText(iface) {
     var u = iface && iface.updated;
     var d = u && u.date;
@@ -199,7 +286,7 @@ function dataText(iface) {
         !(year === now.getFullYear() && month === now.getMonth() + 1 && day === now.getDate()))
         out = pad2(day) + '/' + pad2(month) + ' ' + out;
 
-    return '  ·  ' + _('dados até ') + out;
+    return '  ·  ' + _('dados até %s').format(out);
 }
 
 var ICONS = {
@@ -213,30 +300,7 @@ function icon(name) {
     return el;
 }
 
-function sameDay(a, b) {
-    return !!a && !!b &&
-        parseInt(a.day, 10) === parseInt(b.day, 10) &&
-        parseInt(a.month, 10) === parseInt(b.month, 10) &&
-        parseInt(a.year, 10) === parseInt(b.year, 10);
-}
-
-function isHostInterface(name) {
-    if (!name) return false;
-    return !/^(lo|docker\d*|veth.*|br-[a-f0-9]+|cni.*|flannel.*|virbr\d*|lxcbr\d*|tap\d*|tun\d*|wg\d*|ipsec\d*|dummy\d*)$/i.test(name);
-}
-
-function traffic(entry) {
-    entry = entry || {};
-    return { rx: num(entry.rx), tx: num(entry.tx) };
-}
-
-function last(arr) {
-    return Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null;
-}
-
-function pct(v, total) {
-    return total ? (v / total * 100) : 0;
-}
+/* ---------- componentes ---------- */
 
 /* Barra proporcional RX/TX. Se "max" for informado, a escala é relativa a ele. */
 function bar(rx, tx, max, thin) {
@@ -273,34 +337,25 @@ function statCard(label, t, accent, iconGlyph) {
     ]);
 }
 
-function fmtRate(bytes5min) {
-    var bps = num(bytes5min) * 8 / 300;
-
-    if (bps >= 1e9) return (bps / 1e9).toFixed(2) + ' Gbps';
-    if (bps >= 1e6) return (bps / 1e6).toFixed(bps >= 1e8 ? 0 : 1) + ' Mbps';
-    return (bps / 1e3).toFixed(0) + ' kbps';
-}
-
-function fmtMonth(date) {
-    if (!date) return '';
-    return ('0' + parseInt(date.month, 10)).slice(-2) + '/' + date.year;
+function insightBox(label, value, sub, tip) {
+    return E('div', tip ? { 'class': 'vn-box', 'title': tip } : { 'class': 'vn-box' }, [
+        E('span', { 'class': 'vn-label' }, label),
+        E('strong', {}, value),
+        E('span', { 'class': 'vn-sub' }, sub || ' ')
+    ]);
 }
 
 /* Projeção do consumo do mês corrente, a partir do ritmo até agora. */
-function projectMonth(months, created) {
-    var cur = last(months);
-    var now = new Date();
+function projectMonth(months, iface, created) {
+    var curEntry = current(months, iface, 'month');
 
-    if (!cur || !cur.date)
+    if (!curEntry.date)
         return null;
 
-    if (parseInt(cur.date.year, 10) !== now.getFullYear() ||
-        parseInt(cur.date.month, 10) !== now.getMonth() + 1)
-        return null;
-
-    var t = traffic(cur);
-    /* se o monitoramento começou neste mês, conta o tempo só a partir dele */
+    var now = routerNow(iface);
+    var t = traffic(curEntry);
     var startDay = 1;
+
     if (created && created.start.getFullYear() === now.getFullYear() &&
         created.start.getMonth() === now.getMonth())
         startDay = created.start.getDate();
@@ -312,14 +367,6 @@ function projectMonth(months, created) {
 
     var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     return (t.rx + t.tx) / elapsed * daysInMonth;
-}
-
-function insightBox(label, value, sub, tip) {
-    return E('div', tip ? { 'class': 'vn-box', 'title': tip } : { 'class': 'vn-box' }, [
-        E('span', { 'class': 'vn-label' }, label),
-        E('strong', {}, value),
-        E('span', { 'class': 'vn-sub' }, sub || '\u00a0')
-    ]);
 }
 
 function renderHourChart(hours) {
@@ -336,45 +383,62 @@ function renderHourChart(hours) {
 
     var cols = entries.map(function (e) {
         var t = traffic(e);
-        var h = e.time ? ('0' + parseInt(e.time.hour, 10)).slice(-2) + 'h' : '';
 
         return E('div', {
             'class': 'vn-col',
-            'title': h + ' · ↓ ' + fmtSize(t.rx) + '  ↑ ' + fmtSize(t.tx)
+            'title': fmtHour(e) + ' · ↓ ' + fmtSize(t.rx) + '  ↑ ' + fmtSize(t.tx)
         }, E('div', { 'class': 'vn-colbar', 'style': 'height:' + pct(t.rx + t.tx, max).toFixed(1) + '%' }, [
             E('span', { 'class': 'vn-tx', 'style': 'flex:' + t.tx + ' 1 0' }),
             E('span', { 'class': 'vn-rx', 'style': 'flex:' + t.rx + ' 1 0' })
         ]));
     });
 
-    var first = entries[0].time ? ('0' + parseInt(entries[0].time.hour, 10)).slice(-2) + 'h' : '';
-
     return E('div', { 'class': 'vn-chart' }, [
-        E('div', { 'class': 'vn-label' }, _('Últimas 24 horas')),
+        E('div', { 'class': 'vn-axis', 'style': 'margin-top:0;justify-content:flex-start;gap:10px' }, [
+            E('span', { 'class': 'vn-label' }, _('Últimas %d h registradas').format(entries.length)),
+            E('span', { 'class': 'vn-legend' }, [
+                E('i', { 'style': 'background:var(--vn-rx)' }),
+                _('download'),
+                E('i', { 'style': 'background:var(--vn-tx);margin-left:6px' }),
+                _('upload')
+            ])
+        ]),
         E('div', { 'class': 'vn-bars' }, cols),
-        E('div', { 'class': 'vn-axis' }, [E('span', {}, first), E('span', {}, _('agora'))])
+        E('div', { 'class': 'vn-axis' }, [
+            E('span', {}, fmtHour(entries[0])),
+            E('span', {}, fmtHour(entries[entries.length - 1]))
+        ])
     ]);
 }
 
-function renderInsights(tr, created) {
-    var days = Array.isArray(tr.day) ? tr.day : [];
-    var months = Array.isArray(tr.month) ? tr.month : [];
+function renderInsights(tr, iface, created) {
+    var days = tr.day;
+    var months = tr.month;
     var total = traffic(tr.total);
+    var u = iface && iface.updated;
 
-    /* 1. média diária (sem o dia corrente, que é parcial) + projeção do mês */
-    var full = days.length > 1 ? days.slice(0, -1) : days;
+    /* 1. média diária: tira o dia corrente (parcial) e o primeiro dia do banco (parcial) */
+    var full = days.slice();
+    var lastDay = last(full);
 
-    /* o primeiro dia do banco costuma ser parcial: fora da média quando há outros */
+    if (full.length > 1 && lastDay && u && sameDay(lastDay.date, u.date))
+        full.pop();
+
     if (full.length > 1 && created && sameDay(full[0].date, created.date))
-        full = full.slice(1);
+        full.shift();
 
     var sum = 0;
-    full.forEach(function (d) { var t = traffic(d); sum += t.rx + t.tx; });
+    full.forEach(function (d) {
+        var t = traffic(d);
+        sum += t.rx + t.tx;
+    });
+
     var avg = full.length ? sum / full.length : 0;
-    var proj = projectMonth(months, created);
+    var proj = projectMonth(months, iface, created);
 
     var avgBox = insightBox(_('Média diária'), full.length ? fmtSize(avg) : '—',
-        proj !== null ? _('Projeção do mês: ~') + fmtSize(proj) : (full.length + ' ' + _('dias de histórico')));
+        proj !== null ? _('Projeção do mês: ~%s').format(fmtSize(proj)) :
+            _('%d dias de histórico').format(full.length));
 
     /* 2. razão upload / download */
     var ratioBox = insightBox(_('Upload ÷ Download'),
@@ -382,10 +446,14 @@ function renderInsights(tr, created) {
         _('acumulado'));
 
     /* 3. mês atual (projetado) vs. mês anterior */
-    var cur = traffic(last(months));
-    var prevEntry = months.length > 1 ? months[months.length - 2] : null;
-    var prev = traffic(prevEntry);
-    var prevTotal = prev.rx + prev.tx;
+    var lastMonth = last(months);
+    var curEntry = current(months, iface, 'month');
+    var isCur = !!lastMonth && curEntry === lastMonth;
+    var prevEntry = isCur ? (months.length > 1 ? months[months.length - 2] : null) : lastMonth;
+    var prevTotal = traffic(prevEntry);
+    prevTotal = prevTotal.rx + prevTotal.tx;
+
+    var cur = traffic(curEntry);
     var curValue = proj !== null ? proj : (cur.rx + cur.tx);
     var monthBox;
 
@@ -394,56 +462,34 @@ function renderInsights(tr, created) {
         parseInt(prevEntry.date.month, 10) === created.start.getMonth() + 1 &&
         created.start.getDate() > 1);
 
-    if (prevTotal && prevPartial) {
+    if (!isCur) {
+        monthBox = insightBox(_('Mês vs. anterior'), '—', _('sem dados do mês atual'));
+    } else if (prevTotal && prevPartial) {
         monthBox = insightBox(_('Mês vs. anterior'), '—',
-            fmtMonth(prevEntry.date) + ' ' + _('parcial'),
-            _('Mês anterior incompleto: o monitoramento começou em ') + fmtDate(created.date));
+            _('%s parcial').format(fmtMonth(prevEntry.date)),
+            _('Mês anterior incompleto: o monitoramento começou em %s').format(fmtDate(created.date)));
     } else if (prevTotal) {
         var delta = (curValue - prevTotal) / prevTotal * 100;
+
         monthBox = insightBox(_('Mês vs. anterior'),
             (delta >= 0 ? '↑ ' : '↓ ') + Math.abs(delta).toFixed(0) + '%',
-            (proj !== null ? _('projeção') : _('parcial')) + ' vs. ' + fmtMonth(prevEntry.date));
+            (proj !== null ? _('projeção vs. %s') : _('parcial vs. %s')).format(fmtMonth(prevEntry.date)));
     } else {
         monthBox = insightBox(_('Mês vs. anterior'), '—', _('sem mês anterior'));
     }
 
-    /* 4. pico de velocidade (5 min) + maior dia */
-    var five = Array.isArray(tr.fiveminute) ? tr.fiveminute : [];
-    var peakRx = 0, peakTx = 0;
-    five.forEach(function (e) {
-        var t = traffic(e);
-        peakRx = Math.max(peakRx, t.rx);
-        peakTx = Math.max(peakTx, t.tx);
-    });
-
-    var top = Array.isArray(tr.top) && tr.top.length ? tr.top[0] : null;
-    var topT = traffic(top);
-
-    var span = five.length * 5 < 60 ? (five.length * 5) + ' min' : Math.round(five.length * 5 / 60) + 'h';
-
-    /* cada velocidade é um bloco: se não couber, desce inteira para a linha de baixo */
-    var peakValue = five.length ? E('span', { 'class': 'vn-peak' }, [
-        E('span', { 'class': 'vn-c-rx' }, '↓ ' + fmtRate(peakRx)),
-        E('span', { 'class': 'vn-c-tx' }, '↑ ' + fmtRate(peakTx))
-    ]) : '—';
-
-    var peakBox = insightBox(_('Pico (') + span + ')',
-        peakValue,
-        top ? _('Maior dia: ') + fmtSize(topT.rx + topT.tx) + ' (' + fmtDate(top.date) + ')' : '',
-        _('Maior velocidade média em 5 minutos nas últimas ') + span);
-
     return E('div', {}, [
-        E('div', { 'class': 'vn-insights' }, [avgBox, ratioBox, monthBox, peakBox]),
+        E('div', { 'class': 'vn-insights' }, [avgBox, ratioBox, monthBox]),
         renderHourChart(tr.hour)
     ]);
 }
 
-function renderDistribution(tr, created) {
+function renderDistribution(tr, iface, created) {
     var t = traffic(tr.total);
     var total = t.rx + t.tx;
 
     if (!total)
-        return E('p', { 'class': 'vn-muted' }, _('Sem tráfego acumulado para exibir.'));
+        return E('p', { 'class': 'vn-sub' }, _('Sem tráfego acumulado para exibir.'));
 
     var rxPct = pct(t.rx, total);
     var txPct = pct(t.tx, total);
@@ -451,6 +497,8 @@ function renderDistribution(tr, created) {
     return E('div', {}, [
         E('div', {
             'class': 'vn-donut',
+            'role': 'img',
+            'aria-label': _('Download %s · Upload %s').format(rxPct.toFixed(0) + '%', txPct.toFixed(0) + '%'),
             'style': 'background:conic-gradient(var(--vn-rx) 0 ' + rxPct.toFixed(2) + '%,var(--vn-tx) ' + rxPct.toFixed(2) + '% 100%)'
         }, E('div', { 'class': 'vn-donut-in' }, [
             E('strong', {}, fmtSize(total)),
@@ -468,15 +516,15 @@ function renderDistribution(tr, created) {
                 E('span', { 'class': 'vn-sub' }, txPct.toFixed(1) + '%')
             ])
         ]),
-        renderInsights(tr, created)
+        renderInsights(tr, iface, created)
     ]);
 }
 
 function renderRecentDays(days) {
-    var entries = Array.isArray(days) ? days.slice(-7).reverse() : [];
+    var entries = days.slice(-7).reverse();
 
     if (!entries.length)
-        return E('p', { 'class': 'vn-muted' }, _('Sem histórico diário disponível.'));
+        return E('p', { 'class': 'vn-sub' }, _('Sem histórico diário disponível.'));
 
     var max = 0;
     entries.forEach(function (e) {
@@ -502,10 +550,10 @@ function renderRecentDays(days) {
 }
 
 function renderTopList(top) {
-    var entries = Array.isArray(top) ? top.slice(0, 5) : [];
+    var entries = top.slice(0, 5);
 
     if (!entries.length)
-        return E('p', { 'class': 'vn-muted' }, _('Ainda não há dias registrados no ranking.'));
+        return E('p', { 'class': 'vn-sub' }, _('Ainda não há dias registrados no ranking.'));
 
     var max = 0;
     entries.forEach(function (e) {
@@ -517,7 +565,6 @@ function renderTopList(top) {
 
     return E('div', { 'class': 'vn-list', 'style': 'gap:8px' }, entries.map(function (entry, i) {
         var t = traffic(entry);
-        var total = t.rx + t.tx;
 
         return E('div', { 'class': 'vn-rank-item', 'style': '--vn-c:' + (rankColors[i] || rankColors[2]) }, [
             E('div', { 'class': 'vn-rank' }, [
@@ -526,21 +573,21 @@ function renderTopList(top) {
                     E('div', { 'class': 'd' }, fmtDate(entry.date)),
                     E('div', { 'class': 't' }, '↓ ' + fmtSize(t.rx) + '  ·  ↑ ' + fmtSize(t.tx))
                 ]),
-                E('div', { 'class': 'vn-rank-total' }, fmtSize(total))
+                E('div', { 'class': 'vn-rank-total' }, fmtSize(t.rx + t.tx))
             ]),
             bar(t.rx, t.tx, max, true)
         ]);
     }));
 }
 
-/* Descarta entradas nulas/inválidas das listas, para um item corrompido não derrubar o painel. */
+/* Descarta entradas nulas/inválidas, para um item corrompido não derrubar o painel. */
 function cleanTraffic(src) {
     var tr = {};
 
     src = src && typeof src === 'object' ? src : {};
     tr.total = src.total;
 
-    ['day', 'month', 'hour', 'fiveminute', 'top'].forEach(function (k) {
+    ['day', 'month', 'hour', 'top'].forEach(function (k) {
         tr[k] = Array.isArray(src[k]) ?
             src[k].filter(function (e) { return e && typeof e === 'object'; }) : [];
     });
@@ -548,20 +595,20 @@ function cleanTraffic(src) {
     return tr;
 }
 
-function renderInterface(iface, visible) {
+function renderInterface(iface) {
     var tr = cleanTraffic(iface.traffic);
 
-    return E('div', { 'class': 'vn-iface', 'style': visible ? '' : 'display:none' }, [
+    return E('div', { 'class': 'vn-iface' }, [
         E('div', { 'class': 'vn-cards' }, [
-            statCard(_('Esta hora'), traffic(last(tr.hour)), 'var(--warning,#fb6340)', '◷'),
-            statCard(_('Hoje'), traffic(last(tr.day)), 'var(--vn-rx)', '◉'),
-            statCard(_('Este mês'), traffic(last(tr.month)), 'var(--vn-accent)', '▦'),
+            statCard(_('Esta hora'), traffic(current(tr.hour, iface, 'hour')), 'var(--warning,#fb6340)', '◷'),
+            statCard(_('Hoje'), traffic(current(tr.day, iface, 'day')), 'var(--vn-rx)', '◉'),
+            statCard(_('Este mês'), traffic(current(tr.month, iface, 'month')), 'var(--vn-accent)', '▦'),
             statCard(_('Total acumulado'), traffic(tr.total), 'var(--vn-tx)', '↗')
         ]),
         E('div', { 'class': 'vn-grid' }, [
             E('section', { 'class': 'vn-panel' }, [
                 title(_('Distribuição acumulada'), _('Proporção entre download e upload')),
-                renderDistribution(tr, createdInfo(iface))
+                renderDistribution(tr, iface, createdInfo(iface))
             ]),
             E('section', { 'class': 'vn-panel' }, [
                 title(_('Últimos 7 dias'), _('Consumo diário · RX + TX')),
@@ -575,8 +622,9 @@ function renderInterface(iface, visible) {
     ]);
 }
 
+/* ---------- view ---------- */
+
 return view.extend({
-    activeTab: 0,
     dbPath: null,
 
     /* o DatabaseDir não muda entre atualizações: consulta o vnstat só uma vez */
@@ -661,29 +709,21 @@ return view.extend({
             return;
         }
 
-        var interfaces = (Array.isArray(result.data.interfaces) ? result.data.interfaces : []).filter(function (iface) {
-            return iface && isHostInterface(iface.name);
-        });
+        var interfaces = Array.isArray(result.data.interfaces) ? result.data.interfaces : [];
+        var iface = interfaces[0];
 
         var now = new Date();
-        var updated = ('0' + now.getHours()).slice(-2) + ':' +
-            ('0' + now.getMinutes()).slice(-2) + ':' +
-            ('0' + now.getSeconds()).slice(-2);
-
-        var tabs = E('ul', { 'class': 'vn-tabs', 'role': 'tablist' });
-        var dataEl = E('span', {}, dataText(interfaces[this.activeTab] || interfaces[0]));
+        var updated = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
 
         body.appendChild(E('div', { 'class': 'vn-panel vn-header' }, [
             E('div', { 'class': 'vn-hero-copy' }, [
                 E('div', { 'class': 'vn-eyebrow' }, _('Monitoramento de rede')),
                 E('h2', {}, _('Tráfego de rede')),
-                E('div', { 'class': 'vn-sub' }, [
-                    _('vnStat · atualizado às ') + updated,
-                    dataEl
-                ])
+                E('div', { 'class': 'vn-sub' },
+                    'vnStat · ' + (iface && iface.name ? iface.name + ' · ' : '') +
+                    _('atualizado às %s').format(updated) + dataText(iface))
             ]),
             E('div', { 'class': 'vn-header-actions' }, [
-                interfaces.length ? tabs : null,
                 E('button', {
                     'class': 'btn cbi-button cbi-button-action vn-refresh',
                     'aria-label': _('Atualizar dados agora'),
@@ -705,72 +745,13 @@ return view.extend({
             ])
         ]));
 
-        if (!interfaces.length) {
+        if (!iface) {
             body.appendChild(E('div', { 'class': 'alert-message warning' },
-                _('Nenhuma interface elegível encontrada.')));
+                _('Nenhuma interface encontrada no vnStat.')));
             return;
         }
 
-        if (this.activeTab >= interfaces.length)
-            this.activeTab = 0;
-
-        if (interfaces.length > 1) {
-            var gRx = 0, gTx = 0;
-
-            interfaces.forEach(function (iface) {
-                var t = traffic(iface.traffic && iface.traffic.total);
-                gRx += t.rx;
-                gTx += t.tx;
-            });
-
-            body.appendChild(E('div', { 'class': 'vn-panel', 'style': 'margin-bottom:12px' }, [
-                E('div', { 'class': 'vn-total' }, [
-                    E('div', {}, [
-                        E('div', { 'class': 'vn-label' }, _('Total de todas as interfaces')),
-                        E('div', { 'class': 'vn-big' }, fmtSize(gRx + gTx))
-                    ]),
-                    E('div', { 'class': 'vn-split' }, [
-                        E('span', { 'class': 'vn-c-rx' }, '↓ ' + fmtSize(gRx)),
-                        E('span', { 'class': 'vn-c-tx' }, '↑ ' + fmtSize(gTx))
-                    ])
-                ]),
-                bar(gRx, gTx)
-            ]));
-        }
-
-        var sinceEl = E('strong', {}, fmtSince(interfaces[this.activeTab]));
-        var panels = E('div', {});
-
-        interfaces.forEach(function (iface, i) {
-            var link = E('a', {
-                'href': '#',
-                'role': 'tab',
-                'aria-selected': i === self.activeTab ? 'true' : 'false'
-            }, iface.name);
-            var item = E('li', { 'class': i === self.activeTab ? 'active' : '' }, link);
-            var panel = renderInterface(iface, i === self.activeTab);
-
-            link.addEventListener('click', function (ev) {
-                ev.preventDefault();
-                self.activeTab = i;
-                sinceEl.textContent = fmtSince(iface);
-                dataEl.textContent = dataText(iface);
-
-                Array.prototype.forEach.call(tabs.children, function (li, idx) {
-                    li.classList.toggle('active', idx === i);
-                    li.firstChild.setAttribute('aria-selected', idx === i ? 'true' : 'false');
-                });
-
-                Array.prototype.forEach.call(panels.children, function (p, idx) {
-                    p.style.display = idx === i ? '' : 'none';
-                });
-            });
-
-            tabs.appendChild(item);
-            panels.appendChild(panel);
-        });
-
-        body.appendChild(panels);
+        body.appendChild(renderInterface(iface));
 
         body.appendChild(E('div', { 'class': 'vn-footer' }, [
             E('div', { 'class': 'vn-foot-group' }, [
@@ -782,10 +763,10 @@ return view.extend({
                 E('span', { 'class': 'vn-foot-item', 'title': _('Monitorando desde') }, [
                     icon('cal'),
                     E('span', { 'class': 'vn-sr' }, _('Monitorando desde ')),
-                    sinceEl
+                    E('strong', {}, fmtSince(iface))
                 ])
             ]),
-            E('span', {}, result.db ? result.db.path : _('sem permissão de leitura no arquivo (ver ACL)'))
+            E('span', { 'class': 'vn-path' }, result.db ? result.db.path : _('sem permissão de leitura no arquivo (ver ACL)'))
         ]));
     },
 
